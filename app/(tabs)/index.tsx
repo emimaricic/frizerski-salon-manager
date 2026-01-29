@@ -1,98 +1,251 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { UserProfile } from "@/components/auth/user-profile";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { useAuth } from "@/context/auth-context";
+import { useTheme } from "@/context/theme-context";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  View,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
-
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+interface Todo {
+  id: number;
+  title: string;
+  completed: boolean;
+  userId: number;
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+export default function HomeScreen() {
+  const queryClient = useQueryClient();
+  const [newTodoTitle, setNewTodoTitle] = useState("");
+  const { toggleTheme, isDarkMode } = useTheme();
+  const { user } = useAuth();
+
+  // Fetch todos using useQuery
+  const {
+    data: todos,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<Todo[]>({
+    queryKey: ["todos"],
+    queryFn: async () => {
+      const response = await fetch(
+        "https://jsonplaceholder.typicode.com/todos?_limit=5"
+      );
+      if (!response.ok) {
+        throw new Error("Failed to fetch todos");
+      }
+      return response.json();
+    },
+  });
+
+  // Create todo mutation
+  const createTodoMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const response = await fetch(
+        "https://jsonplaceholder.typicode.com/todos",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title,
+            completed: false,
+            userId: 1,
+          }),
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Failed to create todo");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate and refetch todos after creating
+      queryClient.invalidateQueries({ queryKey: ["todos"] });
+      setNewTodoTitle("");
+    },
+  });
+
+  // Delete todo mutation
+  const deleteTodoMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(
+        `https://jsonplaceholder.typicode.com/todos/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Failed to delete todo");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["todos"] });
+    },
+  });
+
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView className="flex-1 p-4">
+        {/* Header with Theme Toggle */}
+        <View className="mb-6 mt-12">
+          <View className="flex-row justify-between items-center mb-4">
+            <View className="flex-1">
+              <Text variant="h2" className="mb-2">
+                TanStack Query Demo
+              </Text>
+              <Text variant="muted">
+                Fetching data from JSONPlaceholder API
+              </Text>
+            </View>
+            <Button
+              variant="outline"
+              size="icon"
+              onPress={toggleTheme}
+              className="ml-4"
+            >
+              <Text className="text-lg">
+                {isDarkMode ? "🌙" : "☀️"}
+              </Text>
+            </Button>
+          </View>
+        </View>
+
+        {/* Auth Section */}
+        {user ? (
+          <UserProfile />
+        ) : (
+          <View className="mb-6 bg-card border border-border rounded-lg p-4">
+            <Text variant="large" className="mb-2">
+              Authentication
+            </Text>
+            <Text variant="muted" className="mb-4">
+              Sign in to access all features
+            </Text>
+            <Button onPress={() => router.push("/(auth)")}>
+              <Text>Go to Auth</Text>
+            </Button>
+          </View>
+        )}
+
+        {/* Create Todo Section */}
+        <View className="mb-6 bg-card rounded-lg p-4 border border-border">
+          <Text variant="large" className="mb-3">
+            Create New Todo
+          </Text>
+          <View className="flex-row gap-2">
+            <Button
+              onPress={() => {
+                const title = `New Todo ${Date.now()}`;
+                createTodoMutation.mutate(title);
+              }}
+              disabled={createTodoMutation.isPending}
+              className="flex-1"
+            >
+              <Text>
+                {createTodoMutation.isPending
+                  ? "Creating..."
+                  : "Create Random Todo"}
+              </Text>
+            </Button>
+          </View>
+          {createTodoMutation.isError && (
+            <Text className="text-destructive mt-2">
+              Error: {createTodoMutation.error.message}
+            </Text>
+          )}
+          {createTodoMutation.isSuccess && (
+            <Text className="text-accent mt-2">
+              ✓ Todo created successfully!
+            </Text>
+          )}
+        </View>
+
+        {/* Todos List */}
+        <View className="mb-4 flex-row justify-between items-center">
+          <Text variant="h4">
+            Todos ({todos?.length || 0})
+          </Text>
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => refetch()}
+          >
+            <Text>Refresh</Text>
+          </Button>
+        </View>
+
+        {/* Loading State */}
+        {isLoading && (
+          <View className="items-center py-8">
+            <ActivityIndicator size="large" color="#007BFF" />
+            <Text variant="muted" className="mt-2">
+              Loading todos...
+            </Text>
+          </View>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <View className="bg-destructive/10 border border-destructive rounded-lg p-4">
+            <Text variant="large" className="text-destructive mb-1">
+              Error Loading Todos
+            </Text>
+            <Text className="text-destructive-foreground">{error.message}</Text>
+          </View>
+        )}
+
+        {/* Todos List */}
+        {todos &&
+          todos.map((todo) => (
+            <View
+              key={todo.id}
+              className="bg-card border border-border rounded-lg p-4 mb-3"
+            >
+              <View className="flex-row justify-between items-start">
+                <View className="flex-1">
+                  <Text className="mb-1">
+                    {todo.title}
+                  </Text>
+                  <Text variant="small" className="text-muted-foreground">
+                    ID: {todo.id} • Status:{" "}
+                    {todo.completed ? "✓ Done" : "○ Pending"}
+                  </Text>
+                </View>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onPress={() => deleteTodoMutation.mutate(todo.id)}
+                  disabled={deleteTodoMutation.isPending}
+                  className="ml-2"
+                >
+                  <Text>Delete</Text>
+                </Button>
+              </View>
+            </View>
+          ))}
+
+        {/* Info Section */}
+        <View className="bg-muted rounded-lg p-4 mt-4 mb-8">
+          <Text variant="muted">
+            💡 This demo shows:
+            {"\n"}• useQuery for fetching data
+            {"\n"}• useMutation for creating & deleting
+            {"\n"}• Auto refetch on app focus
+            {"\n"}• Auto refetch on network reconnect
+            {"\n"}• Loading & error states
+            {"\n"}• Query invalidation after mutations
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}

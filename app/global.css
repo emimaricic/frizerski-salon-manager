@@ -1,0 +1,77 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@import "nativewind/theme";
+
+@theme {
+  --font-sans: "Lexend_400Regular", sans-serif;
+  --font-thin: "Lexend_100Thin", sans-serif;
+  --font-extralight: "Lexend_200ExtraLight", sans-serif;
+  --font-light: "Lexend_300Light", sans-serif;
+  --font-medium: "Lexend_500Medium", sans-serif;
+  --font-semibold: "Lexend_600SemiBold", sans-serif;
+  --font-bold: "Lexend_700Bold", sans-serif;
+  --font-extrabold: "Lexend_800ExtraBold", sans-serif;
+  --font-black: "Lexend_900Black", sans-serif;
+
+  /* Light Mode (Aurora Mist) */
+  --color-background: rgb(243 247 255); /* Soft navy haze */
+  --color-foreground: rgb(19 22 29);
+  --color-card: rgb(255 255 255);
+  --color-card-foreground: rgb(22 31 42);
+
+  --color-popover: rgb(255 255 255);
+  --color-popover-foreground: rgb(22 31 42);
+
+  --color-primary: rgb(76 128 255); /* Modern blue highlight */
+  --color-primary-foreground: rgb(245 250 255);
+
+  --color-secondary: rgb(99 212 233); /* Fresh cyan accent */
+  --color-secondary-foreground: rgb(10 79 92);
+
+  --color-muted: rgb(214 221 232);
+  --color-muted-foreground: rgb(78 88 103);
+
+  --color-accent: rgb(255 120 150); /* Gentle coral pop */
+  --color-accent-foreground: rgb(255 231 238);
+
+  --color-destructive: rgb(245 57 57);
+  --color-destructive-foreground: rgb(255 240 240);
+
+  --color-border: rgb(200 206 218);
+  --color-input: rgb(225 230 240);
+  --color-ring: rgb(175 195 255);
+}
+
+@layer base {
+  .dark {
+    --color-background: rgb(17 19 25); /* Deep modern slate */
+    --color-foreground: rgb(237 242 255);
+
+    --color-card: rgb(30 33 43);
+    --color-card-foreground: rgb(220 225 238);
+
+    --color-popover: rgb(30 33 43);
+    --color-popover-foreground: rgb(220 225 238);
+
+    --color-primary: rgb(90 148 255); /* Midnight blue glow */
+    --color-primary-foreground: rgb(240 244 255);
+
+    --color-secondary: rgb(90 204 224);
+    --color-secondary-foreground: rgb(0 59 71);
+
+    --color-muted: rgb(56 60 72);
+    --color-muted-foreground: rgb(166 178 199);
+
+    --color-accent: rgb(255 95 132);
+    --color-accent-foreground: rgb(255 224 230);
+
+    --color-destructive: rgb(235 65 70);
+    --color-destructive-foreground: rgb(255 237 237);
+
+    --color-border: rgb(75 82 97);
+    --color-input: rgb(55 60 72);
+    --color-ring: rgb(104 134 255);
+  }
+}
